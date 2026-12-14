@@ -13,11 +13,12 @@ const Config = Schema.object({
 
 export default function createFeature() {
   return channelFeature({ id: 'notification-satori', name: 'Koishi Satori 通知', description: '通过 Satori 转发到已连接的机器人频道', config: Config,
-    async send(config, message, signal) {
+    routable: true, target: { label: '频道 ID', placeholder: '留空发到渠道配置的频道' },
+    async send(config, message, signal, target) {
       const url = httpAddress(config.endpoint)
       url.pathname = `${url.pathname.replace(/\/+$/u, '').replace(/\/v1$/u, '')}/v1/message.create`
       const content = notificationText(message).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-      const response = await postJson(url, { channel_id: config.channelId.trim(), content }, signal, {
+      const response = await postJson(url, { channel_id: (message.type === 'test' || !target ? config.channelId : target).trim(), content }, signal, {
         'Satori-Platform': config.platform.trim(), 'Satori-User-ID': config.userId.trim(),
         ...(config.token ? { Authorization: `Bearer ${config.token}` } : {}),
       })
